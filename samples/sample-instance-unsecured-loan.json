@@ -22,9 +22,10 @@
     "status": "Delinquent2",
     "startDate": "2023-06-01",
     "daysPastDue": 62,
-    "repayment": 185,
+    "expectedPayment": 185,
+    "paymentMade": 90,
     "repaymentPeriod": 36,
-    "startBalance": 6660,
+    "openingBalance": 6660,
     "currentBalance": 3421,
     "paymentFrequency": "Monthly",
     "flags": [

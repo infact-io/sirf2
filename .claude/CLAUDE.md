@@ -25,9 +25,9 @@ Keep all of these consistent with the schema. `/regen` regenerates the generated
 | `sirf-schema.md` | Format reference: file structure, Header, Account Record, Account, Person, Address, enumeration values, conventions, examples. Examples section: pretty-printed Header first, then pretty-printed individual account examples, then the batch file as JSON Lines. No changelog section. |
 | `sirf-delivery.md` | Delivery: JSON Lines files for bulk reporting, and single Account records sent by HTTP `POST /report` for real-time reporting and individual corrections. Its example file is identical to `samples/sample-batch.jsonl`. POST examples are a `text` block (request line and header) followed by a `json` block (body). |
 | `sirf-validation.md` | Validating with JSON Schema: what the schema checks and can't check, error examples, and one Python validator (`jsonschema`) with the file-level checks. Error messages and example output are real `jsonschema` output. |
-| `samples/sample-instance-mortgage.json` | Single Mortgage account record (with `accountSubtype`), pretty-printed. Carries `account.portfolioId`. |
+| `samples/sample-instance-mortgage.json` | Single Mortgage account record, pretty-printed. Carries `account.portfolioId`. |
 | `samples/sample-instance-unsecured-loan.json` | Single UnsecuredLoan account record, pretty-printed. Carries `account.portfolioId`. |
-| `samples/sample-instance-credit-card.json` | Single CreditCard account record (with `creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`), pretty-printed. Carries `account.portfolioId`. |
+| `samples/sample-instance-credit-card.json` | Single CreditCard account record (with `creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`, `previousStatementBalance`), pretty-printed. Carries `account.portfolioId`. |
 | `samples/sample-batch.jsonl` | 1 Header + 5 Account records, one compact JSON object per line. No `account.portfolioId`. |
 | `_config.yml` | GitHub Pages site settings: Just the Docs theme (`remote_theme`), search, GitHub link, footer, and each page's title, menu order and web address (in `defaults`). Not regenerated. |
 | `redirects/*.html` | Redirect pages from the old addresses (`/sirf-schema.html` and so on) to the new ones. Not regenerated. |

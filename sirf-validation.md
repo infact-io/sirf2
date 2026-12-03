@@ -50,20 +50,24 @@ The schema's root accepts either a header or an account (`oneOf`). That's conven
 | Allowed values | `enum`, `const` | `status` must be one of the listed statuses; `sirfVersion` must be `"2.0"`. |
 | Text formats | `pattern` | Postcodes need their internal space (`LS6 2AB`); `accountId` is letters, digits and hyphens. |
 | Dates | `format: "date"` plus `pattern` | Dates must be zero-padded `YYYY-MM-DD`. |
-| Minimum values | `minimum` | Repayments, `startBalance` and card amounts can't be negative (`currentBalance` can); `recordCount` is at least 1. |
+| Minimum values | `minimum` | `expectedPayment`, `paymentMade`, `openingBalance`, `originalDefaultBalance`, `overdraft`, `creditLimit`, `minimumPayment` and `cashAdvances` can't be negative (`currentBalance` and `previousStatementBalance` can); `recordCount` is at least 1. |
 | No unknown fields | `additionalProperties: false` | A misspelt or invented field such as `balance` is rejected, as is an account field placed outside the `account` object. |
 | Rules that depend on other fields | `if` / `then` / `else` | Card accounts need `creditLimit`; a delinquent account needs `daysPastDue`. |
 
 ### The conditional rules
 
-Some fields in the `account` object are required or prohibited depending on the values of other fields. The schema expresses these with `if` / `then` / `else` in `$defs/account`:
+Some fields in the `account` and `address` objects are required or prohibited depending on the values of other fields. The schema expresses these with `if` / `then` / `else` in `$defs/account` and `$defs/address`:
 
 | When | Then |
 | --- | --- |
 | `accountType` is `CreditCard`, `ChargeCard` or `Budget` | `creditLimit` is required |
 | `accountType` is `CreditCard` | `minimumPayment` is also required |
-| `accountType` is anything else | `creditLimit`, `minimumPayment`, `cashAdvances` and `cashAdvancesCount` must not be present |
+| `accountType` is anything else | `creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount` and `previousStatementBalance` must not be present |
+| `accountType` is anything other than `CurrentAccount` or `BasicBankAccount` | `overdraft` must not be present |
 | `status` is `Delinquent1` to `Delinquent6` | `daysPastDue` is required |
+| `status` is anything other than `Defaulted` | `defaultDate`, `defaultSatisfactionDate` and `originalDefaultBalance` must not be present |
+| `address.countryCode` is `GB` or omitted | `postalCode` is required and must be a UK postcode |
+| `address.countryCode` is anything else | `deliveryPoint` must not be present |
 
 For example, this is how the schema says that delinquent accounts must report `daysPastDue`:
 
@@ -85,6 +89,7 @@ JSON Schema looks at one record at a time, so rules about **the file as a whole*
 - `recordCount` in the header must equal the number of account records in the file.
 - Each flag type may appear at most once in an account's `flags`. The schema blocks exact duplicate entries, but not the same `type` with different dates.
 - A flag's `endDate` must be after its `startDate` when both are present. JSON Schema can't compare two dates.
+- An account's `defaultDate` and `defaultSatisfactionDate` must each be on or after its `startDate` when both are present.
 - Account records in a file must not include `account.portfolioId`. That field is only for single records sent by HTTP POST; in a file, the header's `portfolioId` applies. See [Delivery](sirf-delivery.md).
 
 The example validator below includes these checks.
@@ -112,11 +117,11 @@ account: 'status' is a required property
 Monetary amounts are whole pounds, so `185.5` must be reported as `186`:
 
 ```json
-{ "account": { "repayment": 185.5 } }
+{ "account": { "expectedPayment": 185.5 } }
 ```
 
 ```text
-account.repayment: 185.5 is not of type 'integer'
+account.expectedPayment: 185.5 is not of type 'integer'
 ```
 
 ### A value that isn't in the allowed list
@@ -231,18 +236,24 @@ account = Draft202012Validator(
     format_checker=Draft202012Validator.FORMAT_CHECKER,
 )
 
-# Card-only fields, which the schema prohibits on other account types.
-CARD_ONLY = [k for k, allowed in schema["$defs"]["account"]["else"]["properties"].items() if allowed is False]
+# Fields the schema prohibits in some cases (card-only and current-account-only
+# fields on other account types, deliveryPoint on non-GB addresses), read from
+# the "else" branches of the schema's conditional rules.
+def prohibited(defn):
+    rules = [defn] + defn.get("allOf", [])
+    return [k for r in rules for k, allowed in r.get("else", {}).get("properties", {}).items() if allowed is False]
+
+PROHIBITED = prohibited(schema["$defs"]["account"]) + prohibited(schema["$defs"]["address"])
 
 def field_name(err, record):
     path = list(err.absolute_path)
     if err.validator is None:
         # jsonschema reports a prohibited field against its parent object,
-        # so name the card-only field(s) that are present.
+        # so name the prohibited field(s) that are present.
         parent = record
         for key in path:
             parent = parent[key]
-        path.append(", ".join(k for k in CARD_ONLY if k in parent))
+        path.append(", ".join(k for k in PROHIBITED if k in parent))
     return ".".join(str(p) for p in path) or "(record)"
 
 def check_file(path):
@@ -274,6 +285,11 @@ def check_file(path):
                 for i, f in enumerate(flags):
                     if isinstance(f, dict) and "startDate" in f and "endDate" in f and f["endDate"] <= f["startDate"]:
                         problems.append(f"line {line_no}: account.flags.{i}.endDate: must be after startDate")
+                # defaultDate and defaultSatisfactionDate must be on or after the account startDate.
+                acct = record.get("account", {})
+                for k in ("defaultDate", "defaultSatisfactionDate"):
+                    if k in acct and "startDate" in acct and acct[k] < acct["startDate"]:
+                        problems.append(f"line {line_no}: account.{k}: must be on or after startDate")
     if accounts != expected:
         problems.append(f"recordCount is {expected} but file has {accounts} account records")
     return problems
@@ -291,12 +307,12 @@ python validate_sirf.py samples/sample-batch.jsonl
 
 For the [sample batch file](samples/sample-batch.jsonl), the script prints `valid` and exits with code `0`.
 
-Here is the output for a copy of that file with six mistakes added: a `creditLimit` on a mortgage, a postcode without its space, a decimal repayment, a delinquent loan with no `daysPastDue`, an unknown status, and the last account removed so the header's `recordCount` is wrong:
+Here is the output for a copy of that file with six mistakes added: a `creditLimit` on a mortgage, a postcode without its space, a decimal `expectedPayment`, a delinquent loan with no `daysPastDue`, an unknown status, and the last account removed so the header's `recordCount` is wrong:
 
 ```text
 line 2: account.creditLimit: False schema does not allow 5000
 line 3: address.postalCode: 'LS62AB' does not match '^[A-Z]{1,2}\\d[A-Z\\d]?\\s\\d[A-Z]{2}$'
-line 3: account.repayment: 185.5 is not of type 'integer'
+line 3: account.expectedPayment: 185.5 is not of type 'integer'
 line 4: account: 'daysPastDue' is a required property
 line 5: account.status: 'Late' is not one of ['Unclassified', 'Dormant', 'UpToDate', 'Delinquent1', 'Delinquent2', 'Delinquent3', 'Delinquent4', 'Delinquent5', 'Delinquent6', 'Defaulted']
 recordCount is 5 but file has 4 account records

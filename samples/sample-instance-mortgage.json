@@ -20,11 +20,10 @@
     "accountId": "POK-7714",
     "portfolioId": "farringdon-mortgages",
     "accountType": "Mortgage",
-    "accountSubtype": "Residential",
     "status": "UpToDate",
     "startDate": "2018-03-01",
     "closeDate": "2025-03-01",
-    "repayment": 499,
+    "expectedPayment": 499,
     "repaymentPeriod": 300,
     "currentBalance": 87450,
     "paymentFrequency": "Monthly"

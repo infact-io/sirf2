@@ -11,6 +11,7 @@
     {
       "recordType": "Header",
       "sirfVersion": "2.0",
+      "createdDate": "2025-03-03",
       "reportingStartDate": "2025-02-01",
       "reportingEndDate": "2025-02-28",
       "portfolioId": "farringdon-mortgages",
@@ -36,10 +37,9 @@
       "account": {
         "accountId": "POK-7714",
         "accountType": "Mortgage",
-        "accountSubtype": "Residential",
         "status": "UpToDate",
         "startDate": "2018-03-01",
-        "repayment": 499,
+        "expectedPayment": 499,
         "repaymentPeriod": 300,
         "currentBalance": 87450,
         "paymentFrequency": "Monthly"
@@ -67,9 +67,10 @@
         "accountType": "CreditCard",
         "status": "UpToDate",
         "startDate": "2021-09-15",
-        "repayment": 75,
+        "expectedPayment": 75,
         "repaymentPeriod": 60,
         "currentBalance": 1240,
+        "previousStatementBalance": 1310,
         "paymentFrequency": "Monthly",
         "creditLimit": 5000,
         "minimumPayment": 25,
@@ -100,7 +101,8 @@
         "status": "Delinquent2",
         "startDate": "2023-06-01",
         "daysPastDue": 62,
-        "repayment": 185,
+        "expectedPayment": 185,
+        "paymentMade": 90,
         "repaymentPeriod": 36,
         "currentBalance": 3421,
         "paymentFrequency": "Monthly",
@@ -127,6 +129,7 @@
       "required": [
         "recordType",
         "sirfVersion",
+        "createdDate",
         "reportingStartDate",
         "reportingEndDate",
         "portfolioId",
@@ -146,6 +149,14 @@
           "type": "string",
           "const": "2.0",
           "examples": ["2.0"]
+        },
+        "createdDate": {
+          "title": "Created Date",
+          "description": "Date the file was created, in YYYY-MM-DD format.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "examples": ["2025-03-03"]
         },
         "reportingStartDate": {
           "title": "Reporting Start Date",
@@ -242,6 +253,7 @@
           "creditLimit": false,
           "cashAdvances": false,
           "cashAdvancesCount": false,
+          "previousStatementBalance": false,
           "minimumPayment": false
         }
       },
@@ -255,6 +267,26 @@
           },
           "then": {
             "required": ["daysPastDue"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "accountType": { "enum": ["CurrentAccount", "BasicBankAccount"] }
+            },
+            "required": ["accountType"]
+          },
+          "else": {
+            "properties": { "overdraft": false }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "Defaulted" } },
+            "required": ["status"]
+          },
+          "else": {
+            "properties": { "defaultDate": false, "defaultSatisfactionDate": false, "originalDefaultBalance": false }
           }
         }
       ],
@@ -273,8 +305,8 @@
           "pattern": "^[a-z0-9-]+$",
           "examples": ["farringdon-mortgages", "farringdon-unsecured", "farringdon-credit-cards"]
         },
-        "accountIdChange": {
-          "title": "Account ID Change",
+        "newAccountId": {
+          "title": "New Account ID",
           "description": "Updated account identifier, provided when the accountId for this account has changed. Processors should replace the previous accountId with this value. Same format as accountId.",
           "type": "string",
           "pattern": "^[A-Za-z0-9-]+$",
@@ -330,6 +362,22 @@
           "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
           "examples": ["2025-01-31", "2024-06-15"]
         },
+        "defaultDate": {
+          "title": "Default Date",
+          "description": "Date the account defaulted, in YYYY-MM-DD format. Applies to Defaulted accounts only. Must be on or after startDate.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "examples": ["2023-08-14"]
+        },
+        "defaultSatisfactionDate": {
+          "title": "Default Satisfaction Date",
+          "description": "Date the default was satisfied, in YYYY-MM-DD format. Applies to Defaulted accounts only. Must be on or after startDate.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "examples": ["2024-11-30"]
+        },
         "daysPastDue": {
           "title": "Days Past Due",
           "description": "Number of days the account is past due. Required when status is Delinquent1 through Delinquent6.",
@@ -337,12 +385,19 @@
           "minimum": 0,
           "examples": [35, 62, 90]
         },
-        "repayment": {
-          "title": "Repayment Amount",
+        "expectedPayment": {
+          "title": "Expected Payment",
           "description": "Scheduled repayment amount per period in GBP. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [185, 499, 76]
+        },
+        "paymentMade": {
+          "title": "Payment Made",
+          "description": "Amount paid in GBP in the most recent payment period, matching paymentFrequency. Whole pounds, rounded to the nearest pound.",
+          "type": "integer",
+          "minimum": 0,
+          "examples": [90, 320]
         },
         "repaymentPeriod": {
           "title": "Repayment Period",
@@ -351,12 +406,32 @@
           "minimum": 1,
           "examples": [36, 300, 24]
         },
-        "startBalance": {
-          "title": "Start Balance",
+        "openingBalance": {
+          "title": "Opening Balance",
           "description": "Total balance in GBP at the time the account was opened. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [6660, 15000, 250000]
+        },
+        "previousStatementBalance": {
+          "title": "Previous Statement Balance",
+          "description": "Balance in GBP on the previous statement. Applies to CreditCard, ChargeCard, and Budget accounts only. Whole pounds, rounded to the nearest pound. May be negative.",
+          "type": "integer",
+          "examples": [1310, 2185, -45]
+        },
+        "originalDefaultBalance": {
+          "title": "Original Default Balance",
+          "description": "Original default balance in GBP. Applies to Defaulted accounts only. Whole pounds, rounded to the nearest pound.",
+          "type": "integer",
+          "minimum": 0,
+          "examples": [18450, 2730]
+        },
+        "overdraft": {
+          "title": "Overdraft",
+          "description": "Amount the account is overdrawn in GBP at the point of reporting. Applies to CurrentAccount and BasicBankAccount accounts only. Whole pounds, rounded to the nearest pound.",
+          "type": "integer",
+          "minimum": 0,
+          "examples": [240, 0, 1150]
         },
         "currentBalance": {
           "title": "Current Balance",
@@ -369,25 +444,15 @@
           "description": "How often scheduled repayments are made.",
           "type": "string",
           "enum": [
-            "Monthly",
+            "Daily",
             "Weekly",
             "Fortnightly",
+            "Monthly",
             "Quarterly",
             "Annually",
             "Irregular"
           ],
           "examples": ["Monthly", "Weekly"]
-        },
-        "accountSubtype": {
-          "title": "Account Subtype",
-          "description": "Further classification of the account within its type.",
-          "type": "string",
-          "enum": [
-            "Residential",
-            "BuyToLet",
-            "Flexible"
-          ],
-          "examples": ["Residential", "BuyToLet", "Flexible"]
         },
         "creditLimit": {
           "title": "Credit Limit",
@@ -416,6 +481,13 @@
           "type": "integer",
           "minimum": 0,
           "examples": [25, 36, 100]
+        },
+        "isNonFinancialAssociation": {
+          "title": "Non-Financial Association",
+          "description": "Whether the account has a non-financial association. Optional. Omitting it means false.",
+          "type": "boolean",
+          "default": false,
+          "examples": [true, false]
         },
         "flags": {
           "title": "Flags",
@@ -575,12 +647,11 @@
     },
     "address": {
       "title": "Address",
-      "description": "UK residential address. line1 and postalCode are required.",
+      "description": "Residential address. line1 is required. countryCode defaults to GB. For GB addresses, postalCode is required and must be a UK postcode; for other countries postalCode is optional and unchecked, and deliveryPoint is not allowed.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "line1",
-        "postalCode"
+        "line1"
       ],
       "examples": [
         {
@@ -637,18 +708,37 @@
         },
         "postalCode": {
           "title": "Postal Code",
-          "description": "UK postcode including the internal space, e.g. 'NG8 1JD'. Required.",
+          "description": "Postal code. For GB addresses, required and must be a UK postcode including the internal space, e.g. 'NG8 1JD'. Optional for other countries.",
           "type": "string",
-          "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?\\s\\d[A-Z]{2}$",
           "examples": ["LS6 2AB", "M14 5EF", "NG8 1JD"]
         },
         "deliveryPoint": {
           "title": "Delivery Point",
-          "description": "Royal Mail Unique Delivery Point Reference Number. 8-digit numeric string. Optional.",
+          "description": "Royal Mail Unique Delivery Point Reference Number. 8-digit numeric string. Optional. GB addresses only.",
           "type": "string",
           "pattern": "^\\d{8}$",
           "examples": ["27483910", "12345678"]
+        },
+        "countryCode": {
+          "title": "Country Code",
+          "description": "The code for the country in ISO 3166-1 alpha-2 format. Optional. Omitting it means GB.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "default": "GB",
+          "examples": ["GB", "IE"]
         }
+      },
+      "if": {
+        "properties": { "countryCode": { "const": "GB" } }
+      },
+      "then": {
+        "required": ["postalCode"],
+        "properties": {
+          "postalCode": { "pattern": "^[A-Z]{1,2}\\d[A-Z\\d]?\\s\\d[A-Z]{2}$" }
+        }
+      },
+      "else": {
+        "properties": { "deliveryPoint": false }
       }
     }
   }

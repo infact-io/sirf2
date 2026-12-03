@@ -23,6 +23,7 @@ The first record in every SIRF file. Validated against `schemas/sirf.schema.json
 | --- | --- | --- | --- |
 | `recordType` | const `"Header"` | Yes | Discriminator. Always `"Header"`. |
 | `sirfVersion` | const `"2.0"` | Yes | SIRF format version this file conforms to. Always `"2.0"`. |
+| `createdDate` | string (date) | Yes | Date the file was created. Format: `YYYY-MM-DD`. |
 | `reportingStartDate` | string (date) | Yes | Start of the reporting period, inclusive. Format: `YYYY-MM-DD`. |
 | `reportingEndDate` | string (date) | Yes | End of the reporting period, inclusive. Format: `YYYY-MM-DD`. |
 | `portfolioId` | string | Yes | Portfolio identifier. Lowercase kebab-case, institution-prefixed. See [Identifiers](#identifiers). |
@@ -40,7 +41,7 @@ Each account record groups three objects: the individual (`person`), their addre
 | --- | --- | --- | --- |
 | `recordType` | const `"Account"` | Yes | Discriminator. Always `"Account"`. |
 | `person` | object | Yes | The individual associated with the account. See [Person](#person). |
-| `address` | object | Yes | UK residential address. See [Address](#address). |
+| `address` | object | Yes | Residential address. See [Address](#address). |
 | `account` | object | Yes | The account data. See [Account](#account). |
 
 ```text
@@ -65,7 +66,7 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 #### Revolving Credit Fields
 
-`creditLimit`, `minimumPayment`, `cashAdvances`, and `cashAdvancesCount` are only valid on `CreditCard`, `ChargeCard`, and `Budget` accounts. They are prohibited on all other account types.
+`creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`, and `previousStatementBalance` are only valid on `CreditCard`, `ChargeCard`, and `Budget` accounts. They are prohibited on all other account types.
 
 | Field | Type | On CreditCard | On ChargeCard / Budget | On all other types |
 | --- | --- | --- | --- | --- |
@@ -73,8 +74,19 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 | `minimumPayment` | integer | Required | Optional | Prohibited |
 | `cashAdvances` | integer | Optional | Optional | Prohibited |
 | `cashAdvancesCount` | integer | Optional | Optional | Prohibited |
+| `previousStatementBalance` | integer | Optional | Optional | Prohibited |
 
-`creditLimit`, `minimumPayment`, and `cashAdvances` are monetary amounts in whole GBP pounds. Minimum: 0. `cashAdvancesCount` is a non-negative integer.
+`creditLimit`, `minimumPayment`, and `cashAdvances` are monetary amounts in whole GBP pounds. Minimum: 0. `cashAdvancesCount` is a non-negative integer. `previousStatementBalance` is the balance in GBP on the previous statement, in whole pounds, and may be negative.
+
+#### Overdraft Field
+
+`overdraft` is only valid on `CurrentAccount` and `BasicBankAccount` accounts. It is prohibited on all other account types.
+
+| Field | Type | On CurrentAccount / BasicBankAccount | On all other types |
+| --- | --- | --- | --- |
+| `overdraft` | integer | Optional | Prohibited |
+
+`overdraft` is the amount the account is overdrawn at the point of reporting, in whole GBP pounds. Minimum: 0.
 
 #### Delinquency Field
 
@@ -84,20 +96,33 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 `daysPastDue` is a non-negative integer representing the number of days the account is past due.
 
+#### Default Fields
+
+`defaultDate`, `defaultSatisfactionDate` and `originalDefaultBalance` are only valid when `status` is `Defaulted`. They are prohibited for every other status.
+
+| Field | Type | When status is Defaulted | Otherwise |
+| --- | --- | --- | --- |
+| `defaultDate` | string (date) | Optional | Prohibited |
+| `defaultSatisfactionDate` | string (date) | Optional | Prohibited |
+| `originalDefaultBalance` | integer | Optional | Prohibited |
+
+`defaultDate` is the date the account defaulted, and `defaultSatisfactionDate` is the date the default was satisfied, both in `YYYY-MM-DD` format. Each must be on or after `startDate`. `originalDefaultBalance` is the original default balance in whole GBP pounds. Minimum: 0.
+
 ### Optional Fields
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `startDate` | string (date) | Date the account was opened. Format: `YYYY-MM-DD`. |
-| `repayment` | integer | Scheduled repayment amount per period in GBP. Minimum: 0. |
+| `expectedPayment` | integer | Scheduled repayment amount per period in GBP. Minimum: 0. |
+| `paymentMade` | integer | Amount paid in GBP in the most recent payment period, matching `paymentFrequency`. Minimum: 0. |
 | `repaymentPeriod` | integer | Total repayment periods at origination. Minimum: 1. |
 | `currentBalance` | integer | Outstanding balance in GBP at the point of reporting. May be negative. |
 | `paymentFrequency` | string (enum) | How often scheduled repayments are made. See [Payment Frequencies](#payment-frequencies). |
 | `portfolioId` | string | Portfolio the account belongs to. Used only when the record is sent on its own by HTTP POST; omit in JSON Lines files, where the header's `portfolioId` applies. Pattern: `^[a-z0-9-]+$`. See [Delivery](sirf-delivery.md). |
-| `accountIdChange` | string | Updated account identifier, provided when the `accountId` for this account has changed. Processors should replace the previous `accountId` with this value. Pattern: `^[A-Za-z0-9-]+$`. |
-| `accountSubtype` | string (enum) | Further classification within the account type. Values: `Residential`, `BuyToLet`, `Flexible`. |
+| `newAccountId` | string | Updated account identifier, provided when the `accountId` for this account has changed. Processors should replace the previous `accountId` with this value. Pattern: `^[A-Za-z0-9-]+$`. |
 | `closeDate` | string (date) | Date the account was closed. Format: `YYYY-MM-DD`. Omit if the account is still open. |
-| `startBalance` | integer | Balance in GBP at the time the account was opened. Minimum: 0. |
+| `openingBalance` | integer | Balance in GBP at the time the account was opened. Minimum: 0. |
+| `isNonFinancialAssociation` | boolean | Whether the account has a non-financial association. Omitting it means `false`. |
 | `flags` | array of objects | Special condition markers, each with an optional period. Multiple flags may be applied simultaneously, but each flag type at most once per account. Omit the field entirely if none apply. See [Flags](#flags). |
 
 ---
@@ -120,7 +145,7 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 ### Address
 
-`line1` and `postalCode` are required. All other fields are optional.
+`line1` is required. `countryCode` defaults to `GB`. For GB addresses `postalCode` is required and must be a UK postcode. For other countries `postalCode` is optional and isn't checked, and `deliveryPoint` isn't allowed. All other fields are optional.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -130,8 +155,9 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 | `line1` | string | Yes | Primary street address line. |
 | `line2` | string | No | Secondary address line, e.g. locality or district. |
 | `city` | string | No | Town or city. |
-| `postalCode` | string | Yes | UK postcode including the internal space, e.g. `NG8 1JD`. Pattern: `^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$`. |
-| `deliveryPoint` | string | No | Royal Mail UDPRN. 8-digit numeric string. Pattern: `^\d{8}$`. |
+| `postalCode` | string | GB only | For GB addresses, a UK postcode including the internal space, e.g. `NG8 1JD`. Pattern: `^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$`. Optional and unchecked for other countries. |
+| `deliveryPoint` | string | No | Royal Mail UDPRN. 8-digit numeric string. Pattern: `^\d{8}$`. GB addresses only. |
+| `countryCode` | string | No | The code for the country in ISO 3166-1 alpha-2 format, e.g. `GB`. Pattern: `^[A-Z]{2}$`. Omitting it means `GB`. |
 
 ---
 
@@ -171,9 +197,10 @@ Delinquent1–6 represent months in arrears.
 
 | Value |
 | --- |
-| `Monthly` |
+| `Daily` |
 | `Weekly` |
 | `Fortnightly` |
+| `Monthly` |
 | `Quarterly` |
 | `Annually` |
 | `Irregular` |
@@ -231,7 +258,7 @@ All dates are strings in `YYYY-MM-DD` format with zero-padded months and days. N
 
 ### Monetary Amounts
 
-Monetary amounts are JSON integers in whole GBP pounds, rounded to the nearest pound (e.g. £498.75 is reported as `499`). Decimal values are invalid. Currency is always GBP — no currency field is needed. All monetary amounts have a minimum of 0, except `currentBalance`, which may be negative.
+Monetary amounts are JSON integers in whole GBP pounds, rounded to the nearest pound (e.g. £498.75 is reported as `499`). Decimal values are invalid. Currency is always GBP — no currency field is needed. All monetary amounts have a minimum of 0, except `currentBalance` and `previousStatementBalance`, which may be negative.
 
 ### Identifiers
 
@@ -254,6 +281,7 @@ The first line of every SIRF file, shown pretty-printed. In a file it appears on
 {
   "recordType": "Header",
   "sirfVersion": "2.0",
+  "createdDate": "2025-03-03",
   "reportingStartDate": "2025-02-01",
   "reportingEndDate": "2025-02-28",
   "portfolioId": "farringdon-mortgages",
@@ -261,9 +289,9 @@ The first line of every SIRF file, shown pretty-printed. In a file it appears on
 }
 ```
 
-### Sample 1 — Mortgage (Residential, with close date)
+### Sample 1 — Mortgage (with close date)
 
-A residential mortgage with `accountSubtype` and `closeDate` set.
+A mortgage with `closeDate` set.
 
 ```json
 {
@@ -287,11 +315,10 @@ A residential mortgage with `accountSubtype` and `closeDate` set.
   "account": {
     "accountId": "POK-7714",
     "accountType": "Mortgage",
-    "accountSubtype": "Residential",
     "status": "UpToDate",
     "startDate": "2018-03-01",
     "closeDate": "2025-03-01",
-    "repayment": 499,
+    "expectedPayment": 499,
     "repaymentPeriod": 300,
     "currentBalance": 87450,
     "paymentFrequency": "Monthly"
@@ -301,7 +328,7 @@ A residential mortgage with `accountSubtype` and `closeDate` set.
 
 ### Sample 2 — Credit Card (with minimum payment and cash advances)
 
-A `CreditCard` account showing `creditLimit`, `minimumPayment`, `cashAdvances`, and `cashAdvancesCount`.
+A `CreditCard` account showing `creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`, and `previousStatementBalance`.
 
 ```json
 {
@@ -328,9 +355,10 @@ A `CreditCard` account showing `creditLimit`, `minimumPayment`, `cashAdvances`, 
     "accountType": "CreditCard",
     "status": "UpToDate",
     "startDate": "2020-11-01",
-    "repayment": 150,
+    "expectedPayment": 150,
     "repaymentPeriod": 60,
     "currentBalance": 2340,
+    "previousStatementBalance": 2185,
     "paymentFrequency": "Monthly",
     "creditLimit": 7500,
     "minimumPayment": 47,
@@ -342,7 +370,7 @@ A `CreditCard` account showing `creditLimit`, `minimumPayment`, `cashAdvances`, 
 
 ### Sample 3 — Unsecured Loan with delinquency fields and flags
 
-An `UnsecuredLoan` in arrears with `daysPastDue`, `startBalance`, a current `Arrangement` flag, and an `UnderInvestigation` flag that has ended.
+An `UnsecuredLoan` in arrears with `daysPastDue`, `openingBalance`, a `paymentMade` below `expectedPayment`, a current `Arrangement` flag, and an `UnderInvestigation` flag that has ended.
 
 ```json
 {
@@ -368,9 +396,10 @@ An `UnsecuredLoan` in arrears with `daysPastDue`, `startBalance`, a current `Arr
     "status": "Delinquent2",
     "startDate": "2023-06-01",
     "daysPastDue": 62,
-    "repayment": 185,
+    "expectedPayment": 185,
+    "paymentMade": 90,
     "repaymentPeriod": 36,
-    "startBalance": 6660,
+    "openingBalance": 6660,
     "currentBalance": 3421,
     "paymentFrequency": "Monthly",
     "flags": [
@@ -393,10 +422,10 @@ An `UnsecuredLoan` in arrears with `daysPastDue`, `startBalance`, a current `Arr
 A complete SIRF JSON Lines file — 1 header and 5 account records:
 
 ```json
-{"recordType":"Header","sirfVersion":"2.0","reportingStartDate":"2025-02-01","reportingEndDate":"2025-02-28","portfolioId":"farringdon-mortgages","recordCount":5}
-{"recordType":"Account","person":{"customerId":"FAR-C10482","title":"Mrs","firstName":"Patricia","lastName":"Okafor","dob":"1968-07-30"},"address":{"buildingName":"Rose Cottage","buildingNumber":"8","line1":"Church Lane","line2":"Clifton","city":"Bristol","postalCode":"BS8 4CD"},"account":{"accountId":"POK-7714","accountType":"Mortgage","accountSubtype":"Residential","status":"UpToDate","startDate":"2018-03-01","closeDate":"2025-03-01","repayment":499,"repaymentPeriod":300,"currentBalance":87450,"paymentFrequency":"Monthly"}}
-{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","repayment":75,"repaymentPeriod":60,"currentBalance":1240,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
-{"recordType":"Account","person":{"customerId":"FAR-C31057","title":"Ms","firstName":"Sarah","middleName":"Louise","lastName":"Mitchell","dob":"1985-03-22"},"address":{"buildingNumber":"14","line1":"Birchwood Avenue","line2":"Headingley","city":"Leeds","postalCode":"LS6 2AB"},"account":{"accountId":"SML-4821","accountType":"UnsecuredLoan","status":"Delinquent2","startDate":"2023-06-01","daysPastDue":62,"repayment":185,"repaymentPeriod":36,"startBalance":6660,"currentBalance":3421,"paymentFrequency":"Monthly","flags":[{"type":"Arrangement","startDate":"2024-11-01"},{"type":"UnderInvestigation","startDate":"2024-09-02","endDate":"2024-10-15"}]}}
-{"recordType":"Account","person":{"title":"Mr","firstName":"David","lastName":"Nkosi","dob":"1995-06-12"},"address":{"buildingNumber":"31","line1":"Wellington Street","city":"Sheffield","postalCode":"S1 4ER","deliveryPoint":"30917264"},"account":{"accountId":"DNK-8856","accountType":"HirePurchase","status":"UpToDate","startDate":"2022-09-01","repayment":320,"repaymentPeriod":60,"currentBalance":12800,"paymentFrequency":"Monthly"}}
-{"recordType":"Account","person":{"customerId":"FAR-C48820","title":"Ms","firstName":"Eleanor","lastName":"Griffiths","dob":"1961-03-28"},"address":{"buildingName":"Willowbank House","buildingNumber":"5","line1":"Riverside Way","city":"Exeter","postalCode":"EX2 4AB"},"account":{"accountId":"EGR-1147","accountType":"Mortgage","accountSubtype":"BuyToLet","status":"Defaulted","startDate":"2015-06-01","closeDate":"2024-11-30","repayment":612,"repaymentPeriod":240,"currentBalance":0,"paymentFrequency":"Monthly","flags":[{"type":"PartialSettlement","startDate":"2024-11-30"}]}}
+{"recordType":"Header","sirfVersion":"2.0","createdDate":"2025-03-03","reportingStartDate":"2025-02-01","reportingEndDate":"2025-02-28","portfolioId":"farringdon-mortgages","recordCount":5}
+{"recordType":"Account","person":{"customerId":"FAR-C10482","title":"Mrs","firstName":"Patricia","lastName":"Okafor","dob":"1968-07-30"},"address":{"buildingName":"Rose Cottage","buildingNumber":"8","line1":"Church Lane","line2":"Clifton","city":"Bristol","postalCode":"BS8 4CD"},"account":{"accountId":"POK-7714","accountType":"Mortgage","status":"UpToDate","startDate":"2018-03-01","closeDate":"2025-03-01","expectedPayment":499,"repaymentPeriod":300,"currentBalance":87450,"paymentFrequency":"Monthly"}}
+{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT","countryCode":"GB"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","expectedPayment":75,"repaymentPeriod":60,"currentBalance":1240,"previousStatementBalance":1310,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
+{"recordType":"Account","person":{"customerId":"FAR-C31057","title":"Ms","firstName":"Sarah","middleName":"Louise","lastName":"Mitchell","dob":"1985-03-22"},"address":{"buildingNumber":"14","line1":"Birchwood Avenue","line2":"Headingley","city":"Leeds","postalCode":"LS6 2AB"},"account":{"accountId":"SML-4821","accountType":"UnsecuredLoan","status":"Delinquent2","startDate":"2023-06-01","daysPastDue":62,"expectedPayment":185,"paymentMade":90,"repaymentPeriod":36,"openingBalance":6660,"currentBalance":3421,"paymentFrequency":"Monthly","flags":[{"type":"Arrangement","startDate":"2024-11-01"},{"type":"UnderInvestigation","startDate":"2024-09-02","endDate":"2024-10-15"}]}}
+{"recordType":"Account","person":{"title":"Mr","firstName":"David","lastName":"Nkosi","dob":"1995-06-12"},"address":{"buildingNumber":"31","line1":"Wellington Street","city":"Sheffield","postalCode":"S1 4ER","deliveryPoint":"30917264"},"account":{"accountId":"DNK-8856","accountType":"HirePurchase","status":"UpToDate","startDate":"2022-09-01","expectedPayment":320,"paymentMade":320,"repaymentPeriod":60,"currentBalance":12800,"paymentFrequency":"Monthly","isNonFinancialAssociation":true}}
+{"recordType":"Account","person":{"customerId":"FAR-C48820","title":"Ms","firstName":"Eleanor","lastName":"Griffiths","dob":"1961-03-28"},"address":{"buildingName":"Willowbank House","buildingNumber":"5","line1":"Riverside Way","city":"Exeter","postalCode":"EX2 4AB"},"account":{"accountId":"EGR-1147","accountType":"Mortgage","status":"Defaulted","startDate":"2015-06-01","closeDate":"2024-11-30","defaultDate":"2023-08-14","defaultSatisfactionDate":"2024-11-30","expectedPayment":612,"repaymentPeriod":240,"currentBalance":0,"originalDefaultBalance":18450,"paymentFrequency":"Monthly","flags":[{"type":"PartialSettlement","startDate":"2024-11-30"}]}}
 ```

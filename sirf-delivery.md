@@ -42,7 +42,7 @@ Line 1:  Header record   — format version, reporting period, and portfolio met
 Line 2+: Account record  — one consumer credit account per line
 ```
 
-- **Line 1 is always the Header record.** It carries `sirfVersion`, the reporting period (`reportingStartDate` and `reportingEndDate`), the `portfolioId`, and the `recordCount`. This context applies to every account record in the file.
+- **Line 1 is always the Header record.** It carries `sirfVersion`, the `createdDate`, the reporting period (`reportingStartDate` and `reportingEndDate`), the `portfolioId`, and the `recordCount`. This context applies to every account record in the file.
 - **Every other line is an Account record.** Each one holds a single account: `recordType`, `person`, `address` and `account`. Account records in a file don't include `account.portfolioId`, because the header's `portfolioId` applies to them all.
 - **`recordCount` must equal the number of account records** in the file, not counting the header. It's at least 1, so a file always contains at least one account.
 - **Each record sits on a single line.** Records are written in compact form, with no line breaks inside a record and no array wrapper around the file. Pretty-printed records, like the examples in the [Format](sirf-schema.md) page, are only for reading.
@@ -52,12 +52,12 @@ Line 2+: Account record  — one consumer credit account per line
 A complete SIRF file with a header and five account records. This is [samples/sample-batch.jsonl](samples/sample-batch.jsonl):
 
 ```json
-{"recordType":"Header","sirfVersion":"2.0","reportingStartDate":"2025-02-01","reportingEndDate":"2025-02-28","portfolioId":"farringdon-mortgages","recordCount":5}
-{"recordType":"Account","person":{"customerId":"FAR-C10482","title":"Mrs","firstName":"Patricia","lastName":"Okafor","dob":"1968-07-30"},"address":{"buildingName":"Rose Cottage","buildingNumber":"8","line1":"Church Lane","line2":"Clifton","city":"Bristol","postalCode":"BS8 4CD"},"account":{"accountId":"POK-7714","accountType":"Mortgage","accountSubtype":"Residential","status":"UpToDate","startDate":"2018-03-01","closeDate":"2025-03-01","repayment":499,"repaymentPeriod":300,"currentBalance":87450,"paymentFrequency":"Monthly"}}
-{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","repayment":75,"repaymentPeriod":60,"currentBalance":1240,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
-{"recordType":"Account","person":{"customerId":"FAR-C31057","title":"Ms","firstName":"Sarah","middleName":"Louise","lastName":"Mitchell","dob":"1985-03-22"},"address":{"buildingNumber":"14","line1":"Birchwood Avenue","line2":"Headingley","city":"Leeds","postalCode":"LS6 2AB"},"account":{"accountId":"SML-4821","accountType":"UnsecuredLoan","status":"Delinquent2","startDate":"2023-06-01","daysPastDue":62,"repayment":185,"repaymentPeriod":36,"startBalance":6660,"currentBalance":3421,"paymentFrequency":"Monthly","flags":[{"type":"Arrangement","startDate":"2024-11-01"},{"type":"UnderInvestigation","startDate":"2024-09-02","endDate":"2024-10-15"}]}}
-{"recordType":"Account","person":{"title":"Mr","firstName":"David","lastName":"Nkosi","dob":"1995-06-12"},"address":{"buildingNumber":"31","line1":"Wellington Street","city":"Sheffield","postalCode":"S1 4ER","deliveryPoint":"30917264"},"account":{"accountId":"DNK-8856","accountType":"HirePurchase","status":"UpToDate","startDate":"2022-09-01","repayment":320,"repaymentPeriod":60,"currentBalance":12800,"paymentFrequency":"Monthly"}}
-{"recordType":"Account","person":{"customerId":"FAR-C48820","title":"Ms","firstName":"Eleanor","lastName":"Griffiths","dob":"1961-03-28"},"address":{"buildingName":"Willowbank House","buildingNumber":"5","line1":"Riverside Way","city":"Exeter","postalCode":"EX2 4AB"},"account":{"accountId":"EGR-1147","accountType":"Mortgage","accountSubtype":"BuyToLet","status":"Defaulted","startDate":"2015-06-01","closeDate":"2024-11-30","repayment":612,"repaymentPeriod":240,"currentBalance":0,"paymentFrequency":"Monthly","flags":[{"type":"PartialSettlement","startDate":"2024-11-30"}]}}
+{"recordType":"Header","sirfVersion":"2.0","createdDate":"2025-03-03","reportingStartDate":"2025-02-01","reportingEndDate":"2025-02-28","portfolioId":"farringdon-mortgages","recordCount":5}
+{"recordType":"Account","person":{"customerId":"FAR-C10482","title":"Mrs","firstName":"Patricia","lastName":"Okafor","dob":"1968-07-30"},"address":{"buildingName":"Rose Cottage","buildingNumber":"8","line1":"Church Lane","line2":"Clifton","city":"Bristol","postalCode":"BS8 4CD"},"account":{"accountId":"POK-7714","accountType":"Mortgage","status":"UpToDate","startDate":"2018-03-01","closeDate":"2025-03-01","expectedPayment":499,"repaymentPeriod":300,"currentBalance":87450,"paymentFrequency":"Monthly"}}
+{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT","countryCode":"GB"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","expectedPayment":75,"repaymentPeriod":60,"currentBalance":1240,"previousStatementBalance":1310,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
+{"recordType":"Account","person":{"customerId":"FAR-C31057","title":"Ms","firstName":"Sarah","middleName":"Louise","lastName":"Mitchell","dob":"1985-03-22"},"address":{"buildingNumber":"14","line1":"Birchwood Avenue","line2":"Headingley","city":"Leeds","postalCode":"LS6 2AB"},"account":{"accountId":"SML-4821","accountType":"UnsecuredLoan","status":"Delinquent2","startDate":"2023-06-01","daysPastDue":62,"expectedPayment":185,"paymentMade":90,"repaymentPeriod":36,"openingBalance":6660,"currentBalance":3421,"paymentFrequency":"Monthly","flags":[{"type":"Arrangement","startDate":"2024-11-01"},{"type":"UnderInvestigation","startDate":"2024-09-02","endDate":"2024-10-15"}]}}
+{"recordType":"Account","person":{"title":"Mr","firstName":"David","lastName":"Nkosi","dob":"1995-06-12"},"address":{"buildingNumber":"31","line1":"Wellington Street","city":"Sheffield","postalCode":"S1 4ER","deliveryPoint":"30917264"},"account":{"accountId":"DNK-8856","accountType":"HirePurchase","status":"UpToDate","startDate":"2022-09-01","expectedPayment":320,"paymentMade":320,"repaymentPeriod":60,"currentBalance":12800,"paymentFrequency":"Monthly","isNonFinancialAssociation":true}}
+{"recordType":"Account","person":{"customerId":"FAR-C48820","title":"Ms","firstName":"Eleanor","lastName":"Griffiths","dob":"1961-03-28"},"address":{"buildingName":"Willowbank House","buildingNumber":"5","line1":"Riverside Way","city":"Exeter","postalCode":"EX2 4AB"},"account":{"accountId":"EGR-1147","accountType":"Mortgage","status":"Defaulted","startDate":"2015-06-01","closeDate":"2024-11-30","defaultDate":"2023-08-14","defaultSatisfactionDate":"2024-11-30","expectedPayment":612,"repaymentPeriod":240,"currentBalance":0,"originalDefaultBalance":18450,"paymentFrequency":"Monthly","flags":[{"type":"PartialSettlement","startDate":"2024-11-30"}]}}
 ```
 
 ---
@@ -112,7 +112,7 @@ Content-Type: application/json
     "accountType": "CreditCard",
     "status": "UpToDate",
     "startDate": "2020-11-01",
-    "repayment": 150,
+    "expectedPayment": 150,
     "repaymentPeriod": 60,
     "currentBalance": 2340,
     "paymentFrequency": "Monthly",
@@ -156,11 +156,10 @@ Content-Type: application/json
     "accountId": "POK-7714",
     "portfolioId": "farringdon-mortgages",
     "accountType": "Mortgage",
-    "accountSubtype": "Residential",
     "status": "UpToDate",
     "startDate": "2018-03-01",
     "closeDate": "2025-03-01",
-    "repayment": 499,
+    "expectedPayment": 499,
     "repaymentPeriod": 300,
     "currentBalance": 86950,
     "paymentFrequency": "Monthly"

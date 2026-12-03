@@ -22,7 +22,7 @@ This reference captures the domain conventions for the Standard Industry Reporti
 
 - Represented as JSON integers in whole pounds (not strings, not decimals). Values are rounded to the nearest pound (e.g. £498.75 → `499`).
 - Currency is always GBP — no currency field is needed.
-- Use `type: "integer"` with `minimum: 0` for all monetary amounts except `currentBalance`, which may be negative. The schema enforces whole numbers, so decimal values are schema errors.
+- Use `type: "integer"` with `minimum: 0` for all monetary amounts except `currentBalance` and `previousStatementBalance`, which may be negative. The schema enforces whole numbers, so decimal values are schema errors.
 
 ### Identifiers
 
@@ -52,7 +52,7 @@ This reference captures the domain conventions for the Standard Industry Reporti
 
 ### Address
 
-The address uses a simplified flat structure. `line1` and `postalCode` are required; all other fields are optional.
+The address uses a simplified flat structure. `line1` is required. `postalCode` is required for GB addresses and optional for other countries. All other fields are optional.
 
 **Field set:**
 
@@ -62,18 +62,20 @@ The address uses a simplified flat structure. `line1` and `postalCode` are requi
 - `line1` — primary street address line, e.g. "Main Street" (required)
 - `line2` — secondary address line, locality or district (optional)
 - `city` — town or city, e.g. "Nottingham" (optional)
-- `postalCode` — UK postcode (required)
-- `deliveryPoint` — Royal Mail Unique Delivery Point Reference Number, 8-digit numeric string (optional)
+- `postalCode` — postal code. For GB addresses: a UK postcode, required. For other countries: optional, not checked against any pattern.
+- `deliveryPoint` — Royal Mail Unique Delivery Point Reference Number, 8-digit numeric string (optional). GB addresses only: not allowed when `countryCode` is anything other than `GB`.
+- `countryCode` — the code for the country in ISO 3166-1 alpha-2 format, e.g. "GB" (optional). Omitting it means `GB`. Pattern: `^[A-Z]{2}$` (any two upper-case letters; the schema does not check the code against the ISO list).
 
-**Postal code pattern:** `^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$` (covers all UK postcode formats). The internal space is **required** — postcodes without a space are non-conforming.
+**Postal code pattern:** `^[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}$` (covers all UK postcode formats). Applies to GB addresses only (`countryCode` is `GB` or omitted). The internal space is **required** — postcodes without a space are non-conforming.
 
 **Delivery point pattern:** `^\d{8}$`.
 
 ### Report Metadata
 
 - Carried in a file-level Header record (first line of every JSONL file), not repeated on each account record.
-- Fields: `sirfVersion`, `reportingStartDate`, `reportingEndDate`, `portfolioId`, `recordCount`.
+- Fields: `sirfVersion`, `createdDate`, `reportingStartDate`, `reportingEndDate`, `portfolioId`, `recordCount`.
 - `sirfVersion` — required, string, locked to the format version this file conforms to. Current value: `"2.0"`.
+- `createdDate` — required, date. The date the file was created. Not compared with the reporting period dates or any other date.
 - `recordCount` — required, positive integer (minimum 1), total number of account records in the file excluding the header. Empty files (zero account records) are not valid.
 - A `recordType` discriminator field is present on all records: `"Header"` for the header, `"Account"` for account records.
 
@@ -94,22 +96,28 @@ The address uses a simplified flat structure. `line1` and `postalCode` are requi
 
 - `accountId` — required, string. Pattern: `^[A-Za-z0-9-]+$` (alphanumeric and hyphens, mixed case permitted).
 - `portfolioId` — optional, string. Same pattern as the Header `portfolioId`: `^[a-z0-9-]+$`. Used only when the account record is sent on its own by HTTP POST. Omit in JSON Lines files, where the Header `portfolioId` applies to every account.
-- `accountIdChange` — optional, string. Same pattern as `accountId`. Provided when the accountId for this account has changed; processors should replace the previous accountId with this value.
+- `newAccountId` — optional, string. Same pattern as `accountId`. Provided when the accountId for this account has changed; processors should replace the previous accountId with this value.
 - `accountType` — required, string enum. Values: `"HirePurchase"`, `"UnsecuredLoan"`, `"Mortgage"`, `"Budget"`, `"CreditCard"`, `"ChargeCard"`, `"CurrentAccount"`, `"BasicBankAccount"`.
 - `status` — required, string enum. Values: `"Unclassified"`, `"Dormant"`, `"UpToDate"`, `"Delinquent1"`, `"Delinquent2"`, `"Delinquent3"`, `"Delinquent4"`, `"Delinquent5"`, `"Delinquent6"`, `"Defaulted"`. Delinquent1–6 represent months in arrears.
 - `startDate` — optional, date.
 - `closeDate` — optional, date. The date the account was closed. Omit if the account is still open.
+- `defaultDate` — optional, date. The date the account defaulted. Applies only when `status` is `"Defaulted"`. Must be on or after `startDate` when both are present; JSON Schema can't compare dates, so the file validator checks it.
+- `defaultSatisfactionDate` — optional, date. The date the default was satisfied. Applies only when `status` is `"Defaulted"`. Must be on or after `startDate` when both are present; JSON Schema can't compare dates, so the file validator checks it.
+- `originalDefaultBalance` — optional, monetary amount. The original default balance. Applies only when `status` is `"Defaulted"`.
 - `daysPastDue` — optional, non-negative integer. Required when status is `Delinquent1` through `Delinquent6`.
-- `accountSubtype` — optional, string enum, allowed on any account type (not restricted to Mortgage). Values: `"Residential"`, `"BuyToLet"`, `"Flexible"`.
-- `repayment` — optional, monetary amount.
+- `expectedPayment` — optional, monetary amount.
+- `paymentMade` — optional, monetary amount (minimum 0). Amount paid in the most recent payment period, matching `paymentFrequency`.
 - `repaymentPeriod` — optional, positive integer. Represents the **total** number of repayment periods at origination (not remaining).
-- `startBalance` — optional, monetary amount. Balance at the time the account was opened.
+- `openingBalance` — optional, monetary amount. Balance at the time the account was opened.
 - `currentBalance` — optional, monetary amount. May be negative (no minimum).
-- `paymentFrequency` — optional, string enum. Values: `"Monthly"`, `"Weekly"`, `"Fortnightly"`, `"Quarterly"`, `"Annually"`, `"Irregular"`.
+- `paymentFrequency` — optional, string enum. Values: `"Daily"`, `"Weekly"`, `"Fortnightly"`, `"Monthly"`, `"Quarterly"`, `"Annually"`, `"Irregular"`.
 - `creditLimit` — required when `accountType` is `"CreditCard"`, `"ChargeCard"`, or `"Budget"`; omit for all other types. Monetary amount.
 - `cashAdvances` — optional, monetary amount. Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
 - `cashAdvancesCount` — optional, non-negative integer. Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
+- `previousStatementBalance` — optional, monetary amount. Balance on the previous statement. May be negative (no minimum). Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
 - `minimumPayment` — monetary amount. Required on `"CreditCard"`. Optional on `"ChargeCard"` and `"Budget"`. Prohibited on all other account types.
+- `overdraft` — optional, monetary amount. Amount the account is overdrawn at the point of reporting. Applies to `"CurrentAccount"` and `"BasicBankAccount"` accounts only.
+- `isNonFinancialAssociation` — optional, boolean. Whether the account has a non-financial association. Omitting it means `false`.
 - `flags` — optional, array of flag objects. Each flag type may appear at most once per account (JSON Schema can't enforce uniqueness by `type`, so the file validator checks it). Each flag object has:
   - `type` — required, string enum (values below).
   - `startDate` — optional, date. Date the flag started to apply (inclusive).
