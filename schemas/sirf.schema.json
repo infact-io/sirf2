@@ -110,7 +110,7 @@
             "startDate": "2024-11-01"
           },
           {
-            "type": "Queried",
+            "type": "UnderInvestigation",
             "startDate": "2024-09-02",
             "endDate": "2024-10-15"
           }
@@ -425,8 +425,8 @@
           "uniqueItems": true,
           "examples": [
             [{ "type": "Arrangement", "startDate": "2024-11-01" }],
-            [{ "type": "Partial", "startDate": "2024-11-30" }],
-            [{ "type": "Arrangement", "startDate": "2024-11-01" }, { "type": "Queried", "startDate": "2024-09-02", "endDate": "2024-10-15" }]
+            [{ "type": "PartialSettlement", "startDate": "2024-11-30" }],
+            [{ "type": "Arrangement", "startDate": "2024-11-01" }, { "type": "UnderInvestigation", "startDate": "2024-09-02", "endDate": "2024-10-15" }]
           ]
         }
       }
@@ -439,7 +439,7 @@
       "required": ["type"],
       "examples": [
         { "type": "Arrangement", "startDate": "2024-11-01" },
-        { "type": "Queried", "startDate": "2024-09-02", "endDate": "2024-10-15" }
+        { "type": "UnderInvestigation", "startDate": "2024-09-02", "endDate": "2024-10-15" }
       ],
       "properties": {
         "type": {
@@ -447,20 +447,29 @@
           "description": "The special condition that applies to the account.",
           "type": "string",
           "enum": [
+            "Arrangement",
             "Deceased",
-            "Partial",
-            "DebtAssigned",
-            "DebtSold",
+            "PartialSettlement",
+            "DebtManagement",
+            "PaidByThirdParty",
+            "VoluntaryTermination",
+            "SoldToMember",
+            "SoldToNonMember",
             "GoneAway",
             "Recourse",
-            "VoluntaryTermination",
-            "Arrangement",
-            "DebtManagement",
-            "PaidThirdParty",
-            "Queried",
-            "TransientAssociation"
+            "UnderInvestigation",
+            "TransferredToCollection",
+            "UnenforceablePeriod",
+            "Repossession",
+            "PaymentHolidayProduct",
+            "PaymentHoliday",
+            "Judgement",
+            "DebtArrangement",
+            "Insolvency",
+            "BreathingSpace",
+            "VoluntarySurrender"
           ],
-          "examples": ["Arrangement", "Queried", "Partial"]
+          "examples": ["Arrangement", "UnderInvestigation", "PartialSettlement"]
         },
         "startDate": {
           "title": "Flag Start Date",

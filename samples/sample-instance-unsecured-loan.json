@@ -33,7 +33,7 @@
         "startDate": "2024-11-01"
       },
       {
-        "type": "Queried",
+        "type": "UnderInvestigation",
         "startDate": "2024-09-02",
         "endDate": "2024-10-15"
       }

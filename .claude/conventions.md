@@ -115,18 +115,27 @@ The address uses a simplified flat structure. `line1` and `postalCode` are requi
   - `startDate` — optional, date. Date the flag started to apply (inclusive).
   - `endDate` — optional, date. Date the flag stopped applying (inclusive). Omit while the flag still applies. When both dates are present, `endDate` must be after `startDate` (strictly later; the same date is not allowed). JSON Schema can't compare dates, so the file validator checks it.
 - Flag `type` values and descriptions:
-  - `"Deceased"` — Deceased
-  - `"Partial"` — Partial Settlement
-  - `"DebtAssigned"` — Debt Assigned (Non CRA member)
-  - `"DebtSold"` — Debt sold to an existing member
-  - `"GoneAway"` — Gone Away
-  - `"Recourse"` — Debt is subject to recourse
-  - `"VoluntaryTermination"` — Account has been voluntarily terminated by the account holder
   - `"Arrangement"` — Arrangement
-  - `"DebtManagement"` — Debt Management Programme
-  - `"PaidThirdParty"` — Debt has been paid by a third party
-  - `"Queried"` — Account Query
-  - `"TransientAssociation"` — Transient Association
+  - `"Deceased"` — Deceased
+  - `"PartialSettlement"` — Partial settlement
+  - `"DebtManagement"` — Debt management programme
+  - `"PaidByThirdParty"` — Debt has been paid by a third party
+  - `"VoluntaryTermination"` — Account has been voluntarily terminated by the account holder
+  - `"SoldToMember"` — Debt sold to an existing member
+  - `"SoldToNonMember"` — Debt sold to a non-member
+  - `"GoneAway"` — Gone away
+  - `"Recourse"` — Debt is subject to recourse
+  - `"UnderInvestigation"` — Under investigation
+  - `"TransferredToCollection"` — Transferred to collection
+  - `"UnenforceablePeriod"` — Unenforceable period
+  - `"Repossession"` — Repossession
+  - `"PaymentHolidayProduct"` — Payment holiday product
+  - `"PaymentHoliday"` — Payment holiday
+  - `"Judgement"` — Judgement
+  - `"DebtArrangement"` — Debt arrangement
+  - `"Insolvency"` — Insolvency
+  - `"BreathingSpace"` — Breathing space
+  - `"VoluntarySurrender"` — Voluntary surrender
 
 ## Source of Truth
 
