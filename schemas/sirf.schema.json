@@ -257,6 +257,9 @@
           "minimumPayment": false
         }
       },
+      "dependentRequired": {
+        "aprEndDate": ["apr"]
+      },
       "allOf": [
         {
           "if": {
@@ -399,6 +402,28 @@
           "minimum": 0,
           "examples": [90, 320]
         },
+        "interest": {
+          "title": "Interest",
+          "description": "The interest on the loan, in GBP. Whole pounds, rounded to the nearest pound.",
+          "type": "integer",
+          "minimum": 0,
+          "examples": [1240, 380]
+        },
+        "apr": {
+          "title": "APR",
+          "description": "Annual percentage rate, as a percentage (e.g. 22.9 for 22.9%). At most 2 decimal places; JSON Schema cannot check this reliably, so the file validator does.",
+          "type": "number",
+          "minimum": 0,
+          "examples": [22.9, 9.9, 0]
+        },
+        "aprEndDate": {
+          "title": "APR End Date",
+          "description": "Date the current apr stops applying, in YYYY-MM-DD format. Only allowed when apr is present.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "examples": ["2025-08-31"]
+        },
         "repaymentPeriod": {
           "title": "Repayment Period",
           "description": "Total number of repayment periods at origination — not the number of periods remaining. Reflects the full agreement term.",
@@ -539,7 +564,9 @@
             "DebtArrangement",
             "Insolvency",
             "BreathingSpace",
-            "VoluntarySurrender"
+            "VoluntarySurrender",
+            "ReducedRate",
+            "ZeroInterest"
           ],
           "examples": ["Arrangement", "UnderInvestigation", "PartialSettlement"]
         },

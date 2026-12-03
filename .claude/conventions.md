@@ -24,6 +24,11 @@ This reference captures the domain conventions for the Standard Industry Reporti
 - Currency is always GBP — no currency field is needed.
 - Use `type: "integer"` with `minimum: 0` for all monetary amounts except `currentBalance` and `previousStatementBalance`, which may be negative. The schema enforces whole numbers, so decimal values are schema errors.
 
+### Rates
+
+- Represented as JSON numbers written as percentages (e.g. `22.9` for 22.9%), minimum 0, at most 2 decimal places.
+- Don't use `multipleOf: 0.01` to limit decimal places: floating-point division makes validators reject valid values such as `19.99`. The file validator checks decimal places instead.
+
 ### Identifiers
 
 - String type.
@@ -107,6 +112,9 @@ The address uses a simplified flat structure. `line1` is required. `postalCode` 
 - `daysPastDue` — optional, non-negative integer. Required when status is `Delinquent1` through `Delinquent6`.
 - `expectedPayment` — optional, monetary amount.
 - `paymentMade` — optional, monetary amount (minimum 0). Amount paid in the most recent payment period, matching `paymentFrequency`.
+- `interest` — optional, monetary amount. The interest on the loan.
+- `apr` — optional, rate. Annual percentage rate (e.g. `22.9` for 22.9%).
+- `aprEndDate` — optional, date. The date the current `apr` stops applying. Only allowed when `apr` is present (`dependentRequired`).
 - `repaymentPeriod` — optional, positive integer. Represents the **total** number of repayment periods at origination (not remaining).
 - `openingBalance` — optional, monetary amount. Balance at the time the account was opened.
 - `currentBalance` — optional, monetary amount. May be negative (no minimum).
@@ -144,6 +152,8 @@ The address uses a simplified flat structure. `line1` is required. `postalCode` 
   - `"Insolvency"` — Insolvency
   - `"BreathingSpace"` — Breathing space
   - `"VoluntarySurrender"` — Voluntary surrender
+  - `"ReducedRate"` — Reduced rate
+  - `"ZeroInterest"` — Zero interest
 
 ## Source of Truth
 

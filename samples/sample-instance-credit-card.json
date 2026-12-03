@@ -24,6 +24,7 @@
     "status": "UpToDate",
     "startDate": "2020-11-01",
     "expectedPayment": 150,
+    "apr": 24.9,
     "repaymentPeriod": 60,
     "currentBalance": 2340,
     "previousStatementBalance": 2185,

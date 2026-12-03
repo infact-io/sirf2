@@ -115,6 +115,9 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 | `startDate` | string (date) | Date the account was opened. Format: `YYYY-MM-DD`. |
 | `expectedPayment` | integer | Scheduled repayment amount per period in GBP. Minimum: 0. |
 | `paymentMade` | integer | Amount paid in GBP in the most recent payment period, matching `paymentFrequency`. Minimum: 0. |
+| `interest` | integer | The interest on the loan, in GBP. Minimum: 0. |
+| `apr` | number | Annual percentage rate as a percentage, e.g. `22.9` for 22.9%. Minimum: 0. At most 2 decimal places. See [Rates](#rates). |
+| `aprEndDate` | string (date) | Date the current `apr` stops applying. Format: `YYYY-MM-DD`. Only allowed when `apr` is present. |
 | `repaymentPeriod` | integer | Total repayment periods at origination. Minimum: 1. |
 | `currentBalance` | integer | Outstanding balance in GBP at the point of reporting. May be negative. |
 | `paymentFrequency` | string (enum) | How often scheduled repayments are made. See [Payment Frequencies](#payment-frequencies). |
@@ -247,6 +250,8 @@ Each entry in `flags` is an object identifying the condition and, optionally, th
 | `Insolvency` | Insolvency |
 | `BreathingSpace` | Breathing space |
 | `VoluntarySurrender` | Voluntary surrender |
+| `ReducedRate` | Reduced rate |
+| `ZeroInterest` | Zero interest |
 
 ---
 
@@ -259,6 +264,10 @@ All dates are strings in `YYYY-MM-DD` format with zero-padded months and days. N
 ### Monetary Amounts
 
 Monetary amounts are JSON integers in whole GBP pounds, rounded to the nearest pound (e.g. £498.75 is reported as `499`). Decimal values are invalid. Currency is always GBP — no currency field is needed. All monetary amounts have a minimum of 0, except `currentBalance` and `previousStatementBalance`, which may be negative.
+
+### Rates
+
+Rates such as `apr` are JSON numbers written as percentages, e.g. `22.9` for 22.9%, with a minimum of 0 and at most 2 decimal places.
 
 ### Identifiers
 
@@ -356,6 +365,7 @@ A `CreditCard` account showing `creditLimit`, `minimumPayment`, `cashAdvances`, 
     "status": "UpToDate",
     "startDate": "2020-11-01",
     "expectedPayment": 150,
+    "apr": 24.9,
     "repaymentPeriod": 60,
     "currentBalance": 2340,
     "previousStatementBalance": 2185,
@@ -424,7 +434,7 @@ A complete SIRF JSON Lines file — 1 header and 5 account records:
 ```json
 {"recordType":"Header","sirfVersion":"2.0","createdDate":"2025-03-03","reportingStartDate":"2025-02-01","reportingEndDate":"2025-02-28","portfolioId":"farringdon-mortgages","recordCount":5}
 {"recordType":"Account","person":{"customerId":"FAR-C10482","title":"Mrs","firstName":"Patricia","lastName":"Okafor","dob":"1968-07-30"},"address":{"buildingName":"Rose Cottage","buildingNumber":"8","line1":"Church Lane","line2":"Clifton","city":"Bristol","postalCode":"BS8 4CD"},"account":{"accountId":"POK-7714","accountType":"Mortgage","status":"UpToDate","startDate":"2018-03-01","closeDate":"2025-03-01","expectedPayment":499,"repaymentPeriod":300,"currentBalance":87450,"paymentFrequency":"Monthly"}}
-{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT","countryCode":"GB"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","expectedPayment":75,"repaymentPeriod":60,"currentBalance":1240,"previousStatementBalance":1310,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
+{"recordType":"Account","person":{"customerId":"FAR-C20931","title":"Mr","firstName":"James","lastName":"Thornton","dob":"1979-11-14","email":"j.thornton@example.com","phone":"447700900142"},"address":{"buildingNumber":"42","line1":"Maple Street","city":"Manchester","postalCode":"M1 4BT","countryCode":"GB"},"account":{"accountId":"JTH-2293","accountType":"CreditCard","status":"UpToDate","startDate":"2021-09-15","expectedPayment":75,"apr":0,"aprEndDate":"2025-08-31","repaymentPeriod":60,"currentBalance":1240,"previousStatementBalance":1310,"paymentFrequency":"Monthly","creditLimit":5000,"minimumPayment":25,"cashAdvances":200,"cashAdvancesCount":2}}
 {"recordType":"Account","person":{"customerId":"FAR-C31057","title":"Ms","firstName":"Sarah","middleName":"Louise","lastName":"Mitchell","dob":"1985-03-22"},"address":{"buildingNumber":"14","line1":"Birchwood Avenue","line2":"Headingley","city":"Leeds","postalCode":"LS6 2AB"},"account":{"accountId":"SML-4821","accountType":"UnsecuredLoan","status":"Delinquent2","startDate":"2023-06-01","daysPastDue":62,"expectedPayment":185,"paymentMade":90,"repaymentPeriod":36,"openingBalance":6660,"currentBalance":3421,"paymentFrequency":"Monthly","flags":[{"type":"Arrangement","startDate":"2024-11-01"},{"type":"UnderInvestigation","startDate":"2024-09-02","endDate":"2024-10-15"}]}}
 {"recordType":"Account","person":{"title":"Mr","firstName":"David","lastName":"Nkosi","dob":"1995-06-12"},"address":{"buildingNumber":"31","line1":"Wellington Street","city":"Sheffield","postalCode":"S1 4ER","deliveryPoint":"30917264"},"account":{"accountId":"DNK-8856","accountType":"HirePurchase","status":"UpToDate","startDate":"2022-09-01","expectedPayment":320,"paymentMade":320,"repaymentPeriod":60,"currentBalance":12800,"paymentFrequency":"Monthly","isNonFinancialAssociation":true}}
 {"recordType":"Account","person":{"customerId":"FAR-C48820","title":"Ms","firstName":"Eleanor","lastName":"Griffiths","dob":"1961-03-28"},"address":{"buildingName":"Willowbank House","buildingNumber":"5","line1":"Riverside Way","city":"Exeter","postalCode":"EX2 4AB"},"account":{"accountId":"EGR-1147","accountType":"Mortgage","status":"Defaulted","startDate":"2015-06-01","closeDate":"2024-11-30","defaultDate":"2023-08-14","defaultSatisfactionDate":"2024-11-30","expectedPayment":612,"repaymentPeriod":240,"currentBalance":0,"originalDefaultBalance":18450,"paymentFrequency":"Monthly","flags":[{"type":"PartialSettlement","startDate":"2024-11-30"}]}}

@@ -53,6 +53,7 @@ The schema's root accepts either a header or an account (`oneOf`). That's conven
 | Minimum values | `minimum` | `expectedPayment`, `paymentMade`, `openingBalance`, `originalDefaultBalance`, `overdraft`, `creditLimit`, `minimumPayment` and `cashAdvances` can't be negative (`currentBalance` and `previousStatementBalance` can); `recordCount` is at least 1. |
 | No unknown fields | `additionalProperties: false` | A misspelt or invented field such as `balance` is rejected, as is an account field placed outside the `account` object. |
 | Rules that depend on other fields | `if` / `then` / `else` | Card accounts need `creditLimit`; a delinquent account needs `daysPastDue`. |
+| Fields that need another field | `dependentRequired` | `aprEndDate` is only allowed when `apr` is present. |
 
 ### The conditional rules
 
@@ -90,6 +91,7 @@ JSON Schema looks at one record at a time, so rules about **the file as a whole*
 - Each flag type may appear at most once in an account's `flags`. The schema blocks exact duplicate entries, but not the same `type` with different dates.
 - A flag's `endDate` must be after its `startDate` when both are present. JSON Schema can't compare two dates.
 - An account's `defaultDate` and `defaultSatisfactionDate` must each be on or after its `startDate` when both are present.
+- `apr` may have at most 2 decimal places. JSON Schema's `multipleOf: 0.01` looks like the way to check this, but floating-point division makes validators reject valid rates such as `19.99`.
 - Account records in a file must not include `account.portfolioId`. That field is only for single records sent by HTTP POST; in a file, the header's `portfolioId` applies. See [Delivery](sirf-delivery.md).
 
 The example validator below includes these checks.
@@ -290,6 +292,10 @@ def check_file(path):
                 for k in ("defaultDate", "defaultSatisfactionDate"):
                     if k in acct and "startDate" in acct and acct[k] < acct["startDate"]:
                         problems.append(f"line {line_no}: account.{k}: must be on or after startDate")
+                # apr may have at most 2 decimal places.
+                apr = acct.get("apr")
+                if isinstance(apr, (int, float)) and round(apr, 2) != apr:
+                    problems.append(f"line {line_no}: account.apr: more than 2 decimal places")
     if accounts != expected:
         problems.append(f"recordCount is {expected} but file has {accounts} account records")
     return problems
