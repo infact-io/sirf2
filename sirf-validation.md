@@ -61,10 +61,10 @@ Some fields in the `account` and `address` objects are required or prohibited de
 
 | When | Then |
 | --- | --- |
-| `accountType` is `CreditCard`, `ChargeCard` or `Budget` | `creditLimit` is required |
-| `accountType` is `CreditCard` | `minimumPayment` is also required |
+| `accountType` is `CreditCard`, `StoreCard`, `ChargeCard` or `Budget` | `creditLimit` is required |
+| `accountType` is `CreditCard` or `StoreCard` | `minimumPayment` is also required |
 | `accountType` is anything else | `creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount` and `previousStatementBalance` must not be present |
-| `accountType` is anything other than `CurrentAccount` or `BasicBankAccount` | `overdraft` must not be present |
+| `accountType` is anything other than `CurrentAccount` or `BankAccount` | `overdraft` must not be present |
 | `status` is `Delinquent1` to `Delinquent6` | `daysPastDue` is required |
 | `status` is anything other than `Defaulted` | `defaultDate`, `defaultSatisfactionDate` and `originalDefaultBalance` must not be present |
 | `address.countryCode` is `GB` or omitted | `postalCode` is required and must be a UK postcode |

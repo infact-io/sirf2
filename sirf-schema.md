@@ -66,9 +66,9 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 #### Revolving Credit Fields
 
-`creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`, and `previousStatementBalance` are only valid on `CreditCard`, `ChargeCard`, and `Budget` accounts. They are prohibited on all other account types.
+`creditLimit`, `minimumPayment`, `cashAdvances`, `cashAdvancesCount`, and `previousStatementBalance` are only valid on `CreditCard`, `StoreCard`, `ChargeCard`, and `Budget` accounts. They are prohibited on all other account types.
 
-| Field | Type | On CreditCard | On ChargeCard / Budget | On all other types |
+| Field | Type | On CreditCard / StoreCard | On ChargeCard / Budget | On all other types |
 | --- | --- | --- | --- | --- |
 | `creditLimit` | integer | Required | Required | Prohibited |
 | `minimumPayment` | integer | Required | Optional | Prohibited |
@@ -80,9 +80,9 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 #### Overdraft Field
 
-`overdraft` is only valid on `CurrentAccount` and `BasicBankAccount` accounts. It is prohibited on all other account types.
+`overdraft` is only valid on `CurrentAccount` and `BankAccount` accounts. It is prohibited on all other account types.
 
-| Field | Type | On CurrentAccount / BasicBankAccount | On all other types |
+| Field | Type | On CurrentAccount / BankAccount | On all other types |
 | --- | --- | --- | --- |
 | `overdraft` | integer | Optional | Prohibited |
 
@@ -170,14 +170,64 @@ The `account` object holds all account data. Validated against `schemas/sirf.sch
 
 | Value |
 | --- |
-| `HirePurchase` |
+| `BankAccount` |
+| `BasicBankAccount` |
+| `CurrentAccount` |
 | `UnsecuredLoan` |
-| `Mortgage` |
+| `HirePurchase` |
 | `Budget` |
 | `CreditCard` |
 | `ChargeCard` |
-| `CurrentAccount` |
-| `BasicBankAccount` |
+| `StoreCard` |
+| `HouseholdGoodsRental` |
+| `MailOrder` |
+| `CreditSale` |
+| `FixedTermDeferredPayment` |
+| `VariableSubscription` |
+| `FinancialLease` |
+| `OperatingLease` |
+| `ConsolidatedDebt` |
+| `HighCostShortTerm` |
+| `PersonalContractPurchase` |
+| `Mortgage` |
+| `ResidentialMortgage` |
+| `FlexibleMortgage` |
+| `BuyToLetMortgage` |
+| `CurrentAccountOffsetMortgage` |
+| `InvestmentOffsetMortgage` |
+| `SharedOwnershipMortgage` |
+| `SecondMortgage` |
+| `EquityRelease` |
+| `ContingentLiability` |
+| `Water` |
+| `Gas` |
+| `Electricity` |
+| `Oil` |
+| `DualFuel` |
+| `HouseInsurance` |
+| `CarInsurance` |
+| `LifeInsurance` |
+| `HealthInsurance` |
+| `PetInsurance` |
+| `TravelInsurance` |
+| `Mobile` |
+| `FixedLine` |
+| `Broadband` |
+| `MultiCommunications` |
+| `EntertainmentServices` |
+| `HomeCredit` |
+| `EducationLoan` |
+| `PropertyRental` |
+| `SocialHousingRental` |
+| `MobileAirtime` |
+| `PersonalContractHire` |
+| `LogbookLoan` |
+| `SalaryLoan` |
+| `PremiumFinanceInsurance` |
+| `PremiumFinanceNonInsurance` |
+| `BridgingLoan` |
+| `MultiProduct` |
+| `CreditRehabilitationLoan` |
 
 ### Status Values
 

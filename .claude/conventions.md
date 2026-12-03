@@ -102,7 +102,7 @@ The address uses a simplified flat structure. `line1` is required. `postalCode` 
 - `accountId` — required, string. Pattern: `^[A-Za-z0-9-]+$` (alphanumeric and hyphens, mixed case permitted).
 - `portfolioId` — optional, string. Same pattern as the Header `portfolioId`: `^[a-z0-9-]+$`. Used only when the account record is sent on its own by HTTP POST. Omit in JSON Lines files, where the Header `portfolioId` applies to every account.
 - `newAccountId` — optional, string. Same pattern as `accountId`. Provided when the accountId for this account has changed; processors should replace the previous accountId with this value.
-- `accountType` — required, string enum. Values: `"HirePurchase"`, `"UnsecuredLoan"`, `"Mortgage"`, `"Budget"`, `"CreditCard"`, `"ChargeCard"`, `"CurrentAccount"`, `"BasicBankAccount"`.
+- `accountType` — required, string enum. Values: `"BankAccount"`, `"BasicBankAccount"`, `"CurrentAccount"`, `"UnsecuredLoan"`, `"HirePurchase"`, `"Budget"`, `"CreditCard"`, `"ChargeCard"`, `"StoreCard"`, `"HouseholdGoodsRental"`, `"MailOrder"`, `"CreditSale"`, `"FixedTermDeferredPayment"`, `"VariableSubscription"`, `"FinancialLease"`, `"OperatingLease"`, `"ConsolidatedDebt"`, `"HighCostShortTerm"`, `"PersonalContractPurchase"`, `"Mortgage"`, `"ResidentialMortgage"`, `"FlexibleMortgage"`, `"BuyToLetMortgage"`, `"CurrentAccountOffsetMortgage"`, `"InvestmentOffsetMortgage"`, `"SharedOwnershipMortgage"`, `"SecondMortgage"`, `"EquityRelease"`, `"ContingentLiability"`, `"Water"`, `"Gas"`, `"Electricity"`, `"Oil"`, `"DualFuel"`, `"HouseInsurance"`, `"CarInsurance"`, `"LifeInsurance"`, `"HealthInsurance"`, `"PetInsurance"`, `"TravelInsurance"`, `"Mobile"`, `"FixedLine"`, `"Broadband"`, `"MultiCommunications"`, `"EntertainmentServices"`, `"HomeCredit"`, `"EducationLoan"`, `"PropertyRental"`, `"SocialHousingRental"`, `"MobileAirtime"`, `"PersonalContractHire"`, `"LogbookLoan"`, `"SalaryLoan"`, `"PremiumFinanceInsurance"`, `"PremiumFinanceNonInsurance"`, `"BridgingLoan"`, `"MultiProduct"`, `"CreditRehabilitationLoan"`.
 - `status` — required, string enum. Values: `"Unclassified"`, `"Dormant"`, `"UpToDate"`, `"Delinquent1"`, `"Delinquent2"`, `"Delinquent3"`, `"Delinquent4"`, `"Delinquent5"`, `"Delinquent6"`, `"Defaulted"`. Delinquent1–6 represent months in arrears.
 - `startDate` — optional, date.
 - `closeDate` — optional, date. The date the account was closed. Omit if the account is still open.
@@ -119,12 +119,13 @@ The address uses a simplified flat structure. `line1` is required. `postalCode` 
 - `openingBalance` — optional, monetary amount. Balance at the time the account was opened.
 - `currentBalance` — optional, monetary amount. May be negative (no minimum).
 - `paymentFrequency` — optional, string enum. Values: `"Daily"`, `"Weekly"`, `"Fortnightly"`, `"Monthly"`, `"Quarterly"`, `"Annually"`, `"Irregular"`.
-- `creditLimit` — required when `accountType` is `"CreditCard"`, `"ChargeCard"`, or `"Budget"`; omit for all other types. Monetary amount.
-- `cashAdvances` — optional, monetary amount. Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
-- `cashAdvancesCount` — optional, non-negative integer. Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
-- `previousStatementBalance` — optional, monetary amount. Balance on the previous statement. May be negative (no minimum). Applies to `"CreditCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
-- `minimumPayment` — monetary amount. Required on `"CreditCard"`. Optional on `"ChargeCard"` and `"Budget"`. Prohibited on all other account types.
-- `overdraft` — optional, monetary amount. Amount the account is overdrawn at the point of reporting. Applies to `"CurrentAccount"` and `"BasicBankAccount"` accounts only.
+- `StoreCard` follows the same rules as `CreditCard` for every card field.
+- `creditLimit` — required when `accountType` is `"CreditCard"`, `"StoreCard"`, `"ChargeCard"`, or `"Budget"`; omit for all other types. Monetary amount.
+- `cashAdvances` — optional, monetary amount. Applies to `"CreditCard"`, `"StoreCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
+- `cashAdvancesCount` — optional, non-negative integer. Applies to `"CreditCard"`, `"StoreCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
+- `previousStatementBalance` — optional, monetary amount. Balance on the previous statement. May be negative (no minimum). Applies to `"CreditCard"`, `"StoreCard"`, `"ChargeCard"`, and `"Budget"` accounts only.
+- `minimumPayment` — monetary amount. Required on `"CreditCard"` and `"StoreCard"`. Optional on `"ChargeCard"` and `"Budget"`. Prohibited on all other account types.
+- `overdraft` — optional, monetary amount. Amount the account is overdrawn at the point of reporting. Applies to `"CurrentAccount"` and `"BankAccount"` accounts only.
 - `isNonFinancialAssociation` — optional, boolean. Whether the account has a non-financial association. Omitting it means `false`.
 - `flags` — optional, array of flag objects. Each flag type may appear at most once per account (JSON Schema can't enforce uniqueness by `type`, so the file validator checks it). Each flag object has:
   - `type` — required, string enum (values below).

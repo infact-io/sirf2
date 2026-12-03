@@ -232,7 +232,7 @@
       ],
       "if": {
         "properties": {
-          "accountType": { "enum": ["CreditCard", "ChargeCard", "Budget"] }
+          "accountType": { "enum": ["CreditCard", "StoreCard", "ChargeCard", "Budget"] }
         },
         "required": ["accountType"]
       },
@@ -240,7 +240,7 @@
         "required": ["creditLimit"],
         "if": {
           "properties": {
-            "accountType": { "const": "CreditCard" }
+            "accountType": { "enum": ["CreditCard", "StoreCard"] }
           },
           "required": ["accountType"]
         },
@@ -275,7 +275,7 @@
         {
           "if": {
             "properties": {
-              "accountType": { "enum": ["CurrentAccount", "BasicBankAccount"] }
+              "accountType": { "enum": ["CurrentAccount", "BankAccount"] }
             },
             "required": ["accountType"]
           },
@@ -320,14 +320,64 @@
           "description": "The category of credit product. Determines which fields are applicable and how balances and payments are interpreted.",
           "type": "string",
           "enum": [
-            "HirePurchase",
+            "BankAccount",
+            "BasicBankAccount",
+            "CurrentAccount",
             "UnsecuredLoan",
-            "Mortgage",
+            "HirePurchase",
             "Budget",
             "CreditCard",
             "ChargeCard",
-            "CurrentAccount",
-            "BasicBankAccount"
+            "StoreCard",
+            "HouseholdGoodsRental",
+            "MailOrder",
+            "CreditSale",
+            "FixedTermDeferredPayment",
+            "VariableSubscription",
+            "FinancialLease",
+            "OperatingLease",
+            "ConsolidatedDebt",
+            "HighCostShortTerm",
+            "PersonalContractPurchase",
+            "Mortgage",
+            "ResidentialMortgage",
+            "FlexibleMortgage",
+            "BuyToLetMortgage",
+            "CurrentAccountOffsetMortgage",
+            "InvestmentOffsetMortgage",
+            "SharedOwnershipMortgage",
+            "SecondMortgage",
+            "EquityRelease",
+            "ContingentLiability",
+            "Water",
+            "Gas",
+            "Electricity",
+            "Oil",
+            "DualFuel",
+            "HouseInsurance",
+            "CarInsurance",
+            "LifeInsurance",
+            "HealthInsurance",
+            "PetInsurance",
+            "TravelInsurance",
+            "Mobile",
+            "FixedLine",
+            "Broadband",
+            "MultiCommunications",
+            "EntertainmentServices",
+            "HomeCredit",
+            "EducationLoan",
+            "PropertyRental",
+            "SocialHousingRental",
+            "MobileAirtime",
+            "PersonalContractHire",
+            "LogbookLoan",
+            "SalaryLoan",
+            "PremiumFinanceInsurance",
+            "PremiumFinanceNonInsurance",
+            "BridgingLoan",
+            "MultiProduct",
+            "CreditRehabilitationLoan"
           ],
           "examples": ["UnsecuredLoan", "Mortgage", "CreditCard"]
         },
@@ -440,7 +490,7 @@
         },
         "previousStatementBalance": {
           "title": "Previous Statement Balance",
-          "description": "Balance in GBP on the previous statement. Applies to CreditCard, ChargeCard, and Budget accounts only. Whole pounds, rounded to the nearest pound. May be negative.",
+          "description": "Balance in GBP on the previous statement. Applies to CreditCard, StoreCard, ChargeCard, and Budget accounts only. Whole pounds, rounded to the nearest pound. May be negative.",
           "type": "integer",
           "examples": [1310, 2185, -45]
         },
@@ -453,7 +503,7 @@
         },
         "overdraft": {
           "title": "Overdraft",
-          "description": "Amount the account is overdrawn in GBP at the point of reporting. Applies to CurrentAccount and BasicBankAccount accounts only. Whole pounds, rounded to the nearest pound.",
+          "description": "Amount the account is overdrawn in GBP at the point of reporting. Applies to CurrentAccount and BankAccount accounts only. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [240, 0, 1150]
@@ -481,28 +531,28 @@
         },
         "creditLimit": {
           "title": "Credit Limit",
-          "description": "Maximum credit available on the account in GBP. Required when accountType is 'CreditCard', 'ChargeCard', or 'Budget'; omit for all other account types. Whole pounds, rounded to the nearest pound.",
+          "description": "Maximum credit available on the account in GBP. Required when accountType is 'CreditCard', 'StoreCard', 'ChargeCard', or 'Budget'; omit for all other account types. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [5000, 2500, 10000]
         },
         "cashAdvances": {
           "title": "Cash Advances",
-          "description": "Total value of cash advances taken on the account in GBP. Applies to CreditCard, ChargeCard, and Budget accounts only. Whole pounds, rounded to the nearest pound.",
+          "description": "Total value of cash advances taken on the account in GBP. Applies to CreditCard, StoreCard, ChargeCard, and Budget accounts only. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [250, 0, 500]
         },
         "cashAdvancesCount": {
           "title": "Cash Advances Count",
-          "description": "Number of cash advance transactions on the account. Applies to CreditCard, ChargeCard, and Budget accounts only.",
+          "description": "Number of cash advance transactions on the account. Applies to CreditCard, StoreCard, ChargeCard, and Budget accounts only.",
           "type": "integer",
           "minimum": 0,
           "examples": [1, 0, 3]
         },
         "minimumPayment": {
           "title": "Minimum Payment",
-          "description": "Minimum payment due in GBP. Required on CreditCard accounts. Whole pounds, rounded to the nearest pound.",
+          "description": "Minimum payment due in GBP. Required on CreditCard and StoreCard accounts. Whole pounds, rounded to the nearest pound.",
           "type": "integer",
           "minimum": 0,
           "examples": [25, 36, 100]
